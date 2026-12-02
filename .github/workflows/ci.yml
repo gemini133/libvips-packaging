@@ -7,6 +7,15 @@ on:
         required: false
         default: true
         type: boolean
+      build_type:
+        description: build target
+        required: false
+        default: both
+        type: choice
+        options:
+          - both
+          - macos
+          - linux
 jobs:
   check-latest-versions:
     if: github.event.inputs.check_versions == 'true'
@@ -16,21 +25,40 @@ jobs:
         uses: actions/checkout@v6
       - name: Check latest versions
         run: ./check-latest-versions.sh
+  build-matrix:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Map build_type to matrix
+        id: map
+        env:
+          BUILD_TYPE: ${{ github.event.inputs.build_type }}
+        run: |
+          case "$BUILD_TYPE" in
+            both)
+              matrix='{"include":[{"os":"ubuntu-24.04","platform":"linux-x64"},{"os":"macos-15","platform":"osx-arm64"}]}'
+              ;;
+            macos)
+              matrix='{"include":[{"os":"macos-15","platform":"osx-arm64"}]}'
+              ;;
+            linux)
+              matrix='{"include":[{"os":"ubuntu-24.04","platform":"linux-x64"}]}'
+              ;;
+            *)
+              echo "unknown build_type: $BUILD_TYPE" >&2
+              exit 1
+              ;;
+          esac
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+    outputs:
+      matrix: ${{ steps.map.outputs.matrix }}
   build:
     name: build-${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
-    needs: check-latest-versions
-    if: always() && (needs.check-latest-versions.result == 'success' || needs.check-latest-versions.result == 'skipped')
+    needs: [check-latest-versions, build-matrix]
+    if: always() && needs.build-matrix.result == 'success' && (needs.check-latest-versions.result == 'success' || needs.check-latest-versions.result == 'skipped')
     strategy:
       fail-fast: false
-      matrix:
-        os:
-          - ubuntu-24.04
-        platform:
-          - 'linux-x64'
-        include:
-          - os: macos-15
-            platform: 'osx-arm64'
+      matrix: ${{ fromJSON(needs.build-matrix.outputs.matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
