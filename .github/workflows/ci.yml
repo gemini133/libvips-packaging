@@ -35,10 +35,10 @@ jobs:
         run: |
           case "$BUILD_TYPE" in
             both)
-              matrix='{"include":[{"os":"ubuntu-24.04","platform":"linux-x64"},{"os":"macos-15","platform":"osx-arm64"}]}'
+              matrix='{"include":[{"os":"ubuntu-24.04","platform":"linux-x64"},{"os":"macos-latest","platform":"osx-arm64"}]}'
               ;;
             macos)
-              matrix='{"include":[{"os":"macos-15","platform":"osx-arm64"}]}'
+              matrix='{"include":[{"os":"macos-latest","platform":"osx-arm64"}]}'
               ;;
             linux)
               matrix='{"include":[{"os":"ubuntu-24.04","platform":"linux-x64"}]}'
